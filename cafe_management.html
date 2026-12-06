@@ -1,0 +1,471 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Cafe Management System</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5eee5;
+    color: #333;
+}
+
+/* Header */
+header {
+    background: #603813;
+    color: white;
+    padding: 18px;
+    text-align: center;
+}
+
+/* Layout */
+.container {
+    display: flex;
+    min-height: 85vh;
+}
+
+/* Side Panel */
+.sidebar {
+    width: 260px;
+    background: #3e281a;
+    color: white;
+    padding: 20px;
+}
+
+.sidebar h2 {
+    text-align: center;
+}
+
+.sidebar button {
+    width: 100%;
+    margin: 8px 0;
+    padding: 12px;
+    background: #a56632;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+.sidebar button:hover {
+    background: #d18a4b;
+}
+
+.sidebar input {
+    width: 100%;
+    padding: 10px;
+    margin: 7px 0;
+    border-radius: 5px;
+    border: none;
+}
+
+/* Main Content */
+.main {
+    flex: 1;
+    padding: 25px;
+}
+
+.menu {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(190px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    background: white;
+    padding: 18px;
+    text-align: center;
+    border-radius: 10px;
+    box-shadow: 0 3px 8px #ccc;
+}
+
+.card h3 {
+    color: #70421f;
+}
+
+.card button {
+    background: #8b4513;
+    color: white;
+    padding: 9px 14px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.card input {
+    width: 55px;
+    padding: 7px;
+    margin: 8px;
+}
+
+/* Cart */
+.cart {
+    background: white;
+    padding: 20px;
+    margin-top: 30px;
+    border-radius: 10px;
+}
+
+.cart button {
+    padding: 8px;
+    margin: 5px;
+    cursor: pointer;
+}
+
+#total {
+    color: green;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.delete {
+    background: #c0392b !important;
+}
+
+.edit {
+    background: #2672a5 !important;
+}
+
+@media(max-width: 650px) {
+    .container {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>☕ My Cafe Management System</h1>
+    <p>Welcome to Our Cafe</p>
+</header>
+
+<div class="container">
+
+<!-- ADMIN SIDE PANEL -->
+<aside class="sidebar">
+
+    <h2>Admin Panel</h2>
+
+    <h3>Add New Item</h3>
+
+    <input type="text"
+           id="itemName"
+           placeholder="Enter food name">
+
+    <input type="number"
+           id="itemPrice"
+           placeholder="Enter price"
+           min="0.01"
+           step="0.01">
+
+    <button onclick="addFood()">
+        + Add Item
+    </button>
+
+    <hr>
+
+    <h3>Admin Instructions</h3>
+
+    <p>1. Enter food name.</p>
+    <p>2. Enter food price.</p>
+    <p>3. Click Add Item.</p>
+    <p>4. Delete or edit items from the menu.</p>
+
+</aside>
+
+<!-- MAIN WEBSITE -->
+<main class="main">
+
+    <h2>Our Food Menu</h2>
+
+    <div class="menu" id="menu">
+    </div>
+
+    <div class="cart">
+
+        <h2>🛒 Shopping Cart</h2>
+
+        <ul id="cartItems"></ul>
+
+        <h3>Total Bill</h3>
+
+        <p id="total">₹0.00</p>
+
+        <button onclick="clearCart()">
+            Clear Cart
+        </button>
+
+        <button onclick="placeOrder()">
+            Place Order
+        </button>
+
+    </div>
+
+</main>
+</div>
+
+<script>
+
+// Initial Food Items
+let foods = JSON.parse(
+    localStorage.getItem("cafeFoods")
+) || [
+    {id: 1, name: "Coffee", price: 50},
+    {id: 2, name: "Pizza", price: 150},
+    {id: 3, name: "Burger", price: 100},
+    {id: 4, name: "Sandwich", price: 80}
+];
+
+let cart = [];
+
+// Save Menu
+function saveFoods() {
+    localStorage.setItem(
+        "cafeFoods",
+        JSON.stringify(foods)
+    );
+}
+
+// Display Food Menu
+function displayMenu() {
+
+    let menu = document.getElementById("menu");
+    menu.innerHTML = "";
+
+    foods.forEach(food => {
+
+        let card = document.createElement("div");
+        card.className = "card";
+
+        let title = document.createElement("h3");
+        title.textContent = food.name;
+
+        let price = document.createElement("p");
+        price.textContent = "₹" + food.price.toFixed(2);
+
+        let quantity = document.createElement("input");
+        quantity.type = "number";
+        quantity.min = "1";
+        quantity.value = "1";
+
+        let add = document.createElement("button");
+        add.textContent = "Add to Cart";
+        add.onclick = () => {
+            addToCart(food.id, quantity.value);
+        };
+
+        let edit = document.createElement("button");
+        edit.textContent = "Edit Price";
+        edit.className = "edit";
+        edit.onclick = () => editFood(food.id);
+
+        let remove = document.createElement("button");
+        remove.textContent = "Delete";
+        remove.className = "delete";
+        remove.onclick = () => deleteFood(food.id);
+
+        card.append(
+            title, price, quantity,
+            document.createElement("br"),
+            add, edit, remove
+        );
+
+        menu.appendChild(card);
+    });
+}
+
+// Add New Food Item
+function addFood() {
+
+    let name = document.getElementById("itemName")
+        .value.trim();
+
+    let price = Number(
+        document.getElementById("itemPrice").value
+    );
+
+    if (name === "" || !Number.isFinite(price) ||
+        price <= 0) {
+        alert("Enter a valid food name and price!");
+        return;
+    }
+
+    foods.push({
+        id: Date.now(),
+        name: name,
+        price: price
+    });
+
+    saveFoods();
+    displayMenu();
+
+    document.getElementById("itemName").value = "";
+    document.getElementById("itemPrice").value = "";
+
+    alert("New food item added successfully!");
+}
+
+// Delete Food Item
+function deleteFood(id) {
+
+    if (!confirm("Are you sure you want to delete this item?")) {
+        return;
+    }
+
+    foods = foods.filter(food => food.id !== id);
+
+    cart = cart.filter(item => item.id !== id);
+
+    saveFoods();
+    displayMenu();
+    displayCart();
+
+    alert("Food item deleted successfully!");
+}
+
+// Edit Food Price
+function editFood(id) {
+
+    let food = foods.find(f => f.id === id);
+
+    let newPrice = prompt(
+        "Enter new price for " + food.name,
+        food.price
+    );
+
+    if (newPrice === null) return;
+
+    newPrice = Number(newPrice);
+
+    if (!Number.isFinite(newPrice) || newPrice <= 0) {
+        alert("Please enter a valid price!");
+        return;
+    }
+
+    food.price = newPrice;
+
+    saveFoods();
+    displayMenu();
+
+    alert("Price updated successfully!");
+}
+
+// Add to Cart
+function addToCart(id, quantity) {
+
+    quantity = Number(quantity);
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+        alert("Enter a valid quantity!");
+        return;
+    }
+
+    let food = foods.find(f => f.id === id);
+
+    if (!food) return;
+
+    let existing = cart.find(item => item.id === id);
+
+    if (existing) {
+        existing.quantity += quantity;
+    } else {
+        cart.push({
+            id: food.id,
+            name: food.name,
+            price: food.price,
+            quantity: quantity
+        });
+    }
+
+    displayCart();
+}
+
+// Display Cart
+function displayCart() {
+
+    let list = document.getElementById("cartItems");
+    list.innerHTML = "";
+
+    let total = 0;
+
+    cart.forEach(item => {
+
+        let amount = item.price * item.quantity;
+        total += amount;
+
+        let li = document.createElement("li");
+
+        li.textContent =
+            item.name + " | ₹" + item.price +
+            " × " + item.quantity +
+            " = ₹" + amount.toFixed(2);
+
+        let remove = document.createElement("button");
+        remove.textContent = "Remove";
+        remove.onclick = () => removeCartItem(item.id);
+
+        li.appendChild(remove);
+        list.appendChild(li);
+    });
+
+    document.getElementById("total").textContent =
+        "₹" + total.toFixed(2);
+}
+
+// Remove Cart Item
+function removeCartItem(id) {
+
+    cart = cart.filter(item => item.id !== id);
+
+    displayCart();
+}
+
+// Clear Cart
+function clearCart() {
+
+    cart = [];
+    displayCart();
+}
+
+// Place Order
+function placeOrder() {
+
+    if (cart.length === 0) {
+        alert("Please add items to your cart!");
+        return;
+    }
+
+    let total = cart.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+    );
+
+    alert(
+        "Your order has been placed!\n" +
+        "Total Bill: ₹" + total.toFixed(2)
+    );
+
+    clearCart();
+}
+
+// Initial Display
+displayMenu();
+displayCart();
+
+</script>
+
+</body>
+</html>
